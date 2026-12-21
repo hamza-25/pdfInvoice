@@ -39,12 +39,14 @@ cp .env.example .env   # optional; defaults are used if absent
 
 ## Environment variables
 
-| Variable    | Default            | Description                                    |
-| ----------- | ------------------ | ---------------------------------------------- |
-| `PORT`      | `8000`             | HTTP port the server listens on                |
-| `DOMAIN`    | `http://localhost` | Base URL shown in the startup log              |
-| `LOG_LEVEL` | `info`             | Pino log level (`silent` when `NODE_ENV=test`) |
-| `LOG_FILE`  | _(unset)_          | Write JSON logs to this file instead of stdout |
+| Variable      | Default            | Description                                    |
+| ------------- | ------------------ | ---------------------------------------------- |
+| `PORT`        | `7070`             | HTTP port the server listens on                |
+| `DOMAIN`      | `http://localhost` | Base URL shown in the startup log              |
+| `LOG_LEVEL`   | `info`             | Pino log level (`silent` when `NODE_ENV=test`) |
+| `LOG_FILE`    | _(unset)_          | Write JSON logs to this file instead of stdout |
+| `TRUST_PROXY` | _(unset)_          | Number of reverse proxies in front of the app  |
+| `SITE_DOMAIN` | _(unset)_          | Docker Compose only: domain served by Caddy    |
 
 See [`.env.example`](.env.example).
 
@@ -105,10 +107,26 @@ Liveness probe: `200 { "status": "ok", "uptime": <seconds> }`. Not rate limited 
 
 ```bash
 docker build -t pdfinvoice .
-docker run -p 8000:8000 pdfinvoice
+docker run -p 7070:7070 pdfinvoice
 ```
 
 Multi-stage build; the runtime image contains production dependencies only and runs as the unprivileged `node` user. A `HEALTHCHECK` polls `GET /health`.
+
+### Deploy to a VPS
+
+`compose.yaml` runs the app behind [Caddy](https://caddyserver.com/), which obtains and renews the
+HTTPS certificate. Only Caddy publishes ports.
+
+1. Install Docker with the Compose plugin and open ports 80 and 443.
+2. Point your domain's DNS record at the VPS.
+3. Clone the repository, then:
+
+```bash
+cp .env.example .env   # set SITE_DOMAIN to your domain
+docker compose up -d --build
+```
+
+To update: `git pull && docker compose up -d --build`. Logs: `docker compose logs -f`.
 
 ## Security & operations
 

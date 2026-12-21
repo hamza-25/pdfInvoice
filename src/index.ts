@@ -4,7 +4,7 @@ dotenv.config();
 import app from './app';
 import { logger } from './logger';
 
-const PORT = process.env.PORT || 8000;
+const PORT = process.env.PORT || 7070;
 const DOMAIN = process.env.DOMAIN || 'http://localhost';
 
 const server = app.listen(PORT, () => {
