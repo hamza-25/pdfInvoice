@@ -154,6 +154,23 @@ describe('rate limiting (chunk 3.1)', () => {
     expect(lastStatus).toBe(429);
   });
 
+  it('limits each forwarded client separately when TRUST_PROXY is set', async () => {
+    vi.stubEnv('TRUST_PROXY', '1');
+    vi.resetModules();
+    const { default: proxiedApp } = await import('../src/app');
+    vi.stubEnv('NODE_ENV', 'production');
+
+    const post = (ip: string) =>
+      request(proxiedApp).post('/pdf/invoice-generate').set('X-Forwarded-For', ip).send({});
+
+    for (let i = 0; i < 10; i++) {
+      await post('203.0.113.1');
+    }
+
+    expect((await post('203.0.113.1')).status).toBe(429);
+    expect((await post('203.0.113.2')).status).not.toBe(429);
+  });
+
   it('does not rate limit the form page', async () => {
     vi.stubEnv('NODE_ENV', 'production');
 

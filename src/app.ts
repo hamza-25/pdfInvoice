@@ -14,6 +14,13 @@ const app = express();
 
 app.set('view engine', 'ejs');
 
+// Behind a reverse proxy, read the client IP from X-Forwarded-For so the rate
+// limit is per visitor. Off by default: without a proxy the header is spoofable.
+const trustProxyHops = Number(process.env.TRUST_PROXY);
+if (trustProxyHops > 0) {
+  app.set('trust proxy', trustProxyHops);
+}
+
 // Structured access logging with a request id per line.
 app.use(
   pinoHttp({
