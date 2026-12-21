@@ -46,7 +46,6 @@ cp .env.example .env   # optional; defaults are used if absent
 | `LOG_LEVEL`   | `info`             | Pino log level (`silent` when `NODE_ENV=test`) |
 | `LOG_FILE`    | _(unset)_          | Write JSON logs to this file instead of stdout |
 | `TRUST_PROXY` | _(unset)_          | Number of reverse proxies in front of the app  |
-| `SITE_DOMAIN` | _(unset)_          | Docker Compose only: domain served by Caddy    |
 
 See [`.env.example`](.env.example).
 
@@ -114,19 +113,35 @@ Multi-stage build; the runtime image contains production dependencies only and r
 
 ### Deploy to a VPS
 
-`compose.yaml` runs the app behind [Caddy](https://caddyserver.com/), which obtains and renews the
-HTTPS certificate. Only Caddy publishes ports.
+`compose.yaml` runs the app on `127.0.0.1:7070`; Nginx on the host serves it publicly and Certbot
+manages the certificate. The commands below are for Ubuntu/Debian.
 
-1. Install Docker with the Compose plugin and open ports 80 and 443.
-2. Point your domain's DNS record at the VPS.
-3. Clone the repository, then:
+1. Point your domain's DNS record at the VPS.
+2. Install Docker with the Compose plugin, then Nginx and Certbot:
 
 ```bash
-cp .env.example .env   # set SITE_DOMAIN to your domain
-docker compose up -d --build
+sudo apt update && sudo apt install -y nginx certbot python3-certbot-nginx
 ```
 
-To update: `git pull && docker compose up -d --build`. Logs: `docker compose logs -f`.
+3. From the cloned repository, start the app and enable the site (change `server_name` in the file
+   first if your domain differs):
+
+```bash
+docker compose up -d --build
+sudo cp deploy/nginx/pdfinvoice.conf /etc/nginx/sites-available/pdfinvoice
+sudo ln -s /etc/nginx/sites-available/pdfinvoice /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+4. Generate the SSL certificate and check automatic renewal:
+
+```bash
+sudo certbot --nginx -d pdf.hamzaichaoui.dev --redirect
+sudo certbot renew --dry-run
+```
+
+To update: `git pull && docker compose up -d --build`. Logs: `docker compose logs -f`. Do not copy
+the site file again after Certbot has edited it, or the HTTPS settings are lost.
 
 ## Security & operations
 
